@@ -195,7 +195,15 @@ public class WebDriverDecorator<T extends WebDriver> {
 
     public Definition(Decorated<?> decorated) {
       this.decoratedClass = decorated.getClass();
-      this.originalClass = decorated.getOriginal().getClass();
+      this.originalClass = unwrapOriginal(decorated).getClass();
+    }
+
+    private static Object unwrapOriginal(Decorated<?> decorated) {
+      Object original = decorated.getOriginal();
+      while (original instanceof WrapsDriver) {
+        original = ((WrapsDriver) original).getWrappedDriver();
+      }
+      return original;
     }
 
     @Override
@@ -480,12 +488,12 @@ public class WebDriverDecorator<T extends WebDriver> {
   private <Z> Map<Class<?>, Function<Z, InvocationHandler>> deriveAdditionalInterfaces(Z sample) {
     Map<Class<?>, Function<Z, InvocationHandler>> handlers = new HashMap<>();
 
-    if (sample instanceof WebDriver && !(sample instanceof WrapsDriver)) {
+    if (sample instanceof WebDriver) {
       handlers.put(
           WrapsDriver.class,
           (instance) ->
               (proxy, method, args) -> {
-                if ("getWrappedDriver".equals(method.getName())) {
+                if (sample instanceof WrapsDriver || "getWrappedDriver".equals(method.getName())) {
                   return instance;
                 }
                 throw new UnsupportedOperationException(method.getName());
