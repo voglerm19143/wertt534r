@@ -17,6 +17,7 @@
 
 package org.openqa.selenium.bidi;
 
+
 import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.HashMap;
